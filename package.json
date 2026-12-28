@@ -1,0 +1,19 @@
+{
+  "name": "hobby-album",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local app for documenting hobbies and publishing them as a static site",
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node src/build.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "heic-convert": "^2.1.0",
+    "sharp": "^0.35.6"
+  }
+}

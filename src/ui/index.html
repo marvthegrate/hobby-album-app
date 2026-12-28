@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hobby Album</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<aside>
+  <button id="site-name" class="site-name" title="Edit site title and introduction"></button>
+  <nav id="albums" aria-label="Albums"></nav>
+  <button id="new-album" class="quiet">New album</button>
+  <div class="publish">
+    <p id="publish-status" role="status"></p>
+    <button id="publish" class="primary">Publish</button>
+    <a href="/preview/" target="hobby-preview">Preview site</a>
+  </div>
+</aside>
+<main id="main" tabindex="-1"></main>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>

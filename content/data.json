@@ -1,0 +1,22 @@
+{
+  "site": {
+    "title": "My Hobbies",
+    "intro": "Things I build, collect and tinker with.",
+    "url": ""
+  },
+  "categories": [
+    {
+      "id": "mechanical-keyboards",
+      "slug": "mechanical-keyboards",
+      "name": "Mechanical Keyboards",
+      "description": "",
+      "fields": [
+        { "id": "description", "label": "Description", "type": "paragraph" },
+        { "id": "switches", "label": "Switches", "type": "text" },
+        { "id": "keycaps", "label": "Keycaps", "type": "text" },
+        { "id": "notes", "label": "Additional notes", "type": "paragraph" }
+      ]
+    }
+  ],
+  "items": []
+}
