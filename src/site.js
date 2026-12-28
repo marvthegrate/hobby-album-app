@@ -181,7 +181,7 @@ export function buildSite(store, outDir) {
   const missing = photos.filter((f) => !fs.existsSync(path.join(store.photoDir, f)));
   if (missing.length) throw new Error(`Missing from content/photos: ${missing.join(', ')}`);
 
-  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.rmSync(outDir, { recursive: true, force: true, maxRetries: 5 });
   for (const dir of ['photos', 'assets']) fs.mkdirSync(path.join(outDir, dir), { recursive: true });
   for (const [file, html] of pages) {
     const target = path.join(outDir, file);

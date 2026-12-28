@@ -1,5 +1,4 @@
 // Commits content/ and pushes it. Cloudflare builds and deploys whenever GitHub gets a push.
-import fs from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { UserError } from './store.js';
@@ -10,6 +9,7 @@ async function git(root, ...args) {
   const { stdout } = await run('git', args, {
     cwd: root,
     timeout: 180_000,
+    windowsHide: true,
     maxBuffer: 32 * 1024 * 1024,
     // Fail with a message instead of waiting for a password nobody can see.
     env: {
@@ -24,8 +24,8 @@ async function git(root, ...args) {
 const tryGit = (root, ...args) => git(root, ...args).catch(() => null);
 
 export async function publishStatus(root) {
-  const top = await tryGit(root, 'rev-parse', '--show-toplevel');
-  if (!top || fs.realpathSync(top) !== fs.realpathSync(root)) return { ready: false, reason: 'no-repo' };
+  // The prefix is empty only when this folder is itself the top of a repository.
+  if ((await tryGit(root, 'rev-parse', '--show-prefix')) !== '') return { ready: false, reason: 'no-repo' };
   if (!(await tryGit(root, 'remote', 'get-url', 'origin'))) return { ready: false, reason: 'no-remote' };
   // Without an upstream branch nothing has been pushed yet.
   const ahead = await tryGit(root, 'rev-list', '--count', '@{upstream}..HEAD');

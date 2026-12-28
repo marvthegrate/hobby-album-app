@@ -1,10 +1,10 @@
 # Hobby Album
 
-A local app for macOS and Linux that turns photos of your hobbies into a static website. You make an album per hobby, choose the fields it needs, add photos, and press Publish. GitHub stores the site and Cloudflare Workers serves it.
+A local app for Windows, macOS and Linux that turns photos of your hobbies into a static website. You make an album per hobby, choose the fields it needs, add photos, and press Publish. GitHub stores the site and Cloudflare Workers serves it.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20.9 or newer, and Git.
+You need [Node.js](https://nodejs.org) 20.9 or newer, and [Git](https://git-scm.com/downloads). On Windows, run the commands below in Command Prompt. PowerShell may refuse to run `npm`; if it does, type `npm.cmd` instead.
 
 ```bash
 git clone https://github.com/marvthegrate/hobby-album-app.git hobby-album
@@ -22,7 +22,7 @@ npm install
 npm start
 ```
 
-The app opens at http://localhost:4321 and is only reachable from your own computer. Press Ctrl+C in the terminal to stop it.
+The app opens at http://localhost:4321 and is only reachable from your own computer. Press Ctrl+C in the terminal to stop it. If that port is taken, choose another with `npm start 4400`.
 
 ## Put it online (once)
 
@@ -42,7 +42,7 @@ git remote set-url origin https://github.com/YOUR-NAME/YOUR-REPO.git
 git push -u origin main
 ```
 
-Git must be able to push without asking for a password, or Publish won't work. Either run `gh auth login`, or use an SSH key that doesn't prompt and the repository's `git@github.com:` address.
+Git must be able to push without asking for a password, or Publish won't work. Git for Windows takes care of this by asking you to sign in on the first push. On other systems, either run `gh auth login`, or use an SSH key that doesn't prompt and the repository's `git@github.com:` address.
 
 ### 2. Connect Cloudflare
 
@@ -87,7 +87,7 @@ Edit `src/theme/style.css` for the look and `src/site.js` for the page structure
 
 ## Development
 
-`npm test` runs the tests. `npm run build` writes the site to `dist/`.
+`npm test` runs the tests, which GitHub also runs on Windows, macOS and Linux after every push. `npm run build` writes the site to `dist/`.
 
 ## License
 

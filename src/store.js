@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 export const FIELD_TYPES = ['text', 'paragraph', 'link'];
 // Paths the generated site uses itself, so no album may claim them.
 const RESERVED_SLUGS = ['photos', 'assets', '404'];
+// Windows can't create folders with these names, and the site has a folder per slug.
+const WINDOWS_NAMES = /^(con|prn|aux|nul|com\d|lpt\d)$/;
 const PHOTO_ID = /^[0-9a-f-]{36}$/;
 
 export class UserError extends Error {
@@ -30,11 +32,26 @@ export function slugify(name, fallback) {
 }
 
 function uniqueSlug(name, fallback, taken) {
-  const base = slugify(name, fallback);
+  let base = slugify(name, fallback);
+  if (WINDOWS_NAMES.test(base)) base = `${base}-${fallback}`;
   let slug = base;
   for (let n = 2; taken.includes(slug); n++) slug = `${base}-${n}`;
   return slug;
 }
+
+/** Moves a file. On Windows a virus scanner or indexer can hold a new file open for a moment. */
+function moveFile(from, to) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return fs.renameSync(from, to);
+    } catch (err) {
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(err.code) || attempt === 8) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 25);
+    }
+  }
+}
+
+const RETRY = { force: true, maxRetries: 5 };
 
 const str = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -88,11 +105,11 @@ export class Store {
     fs.mkdirSync(path.dirname(this.dataFile), { recursive: true });
     const temp = `${this.dataFile}.tmp`;
     fs.writeFileSync(temp, `${JSON.stringify(data, null, 2)}\n`);
-    fs.renameSync(temp, this.dataFile);
+    moveFile(temp, this.dataFile);
   }
 
   clearStaging() {
-    fs.rmSync(this.stagingDir, { recursive: true, force: true });
+    fs.rmSync(this.stagingDir, { recursive: true, ...RETRY });
   }
 
   photoPath(file) {
@@ -170,7 +187,7 @@ export class Store {
   }
 
   #removePhoto(id) {
-    for (const file of photoFiles(id)) fs.rmSync(path.join(this.photoDir, file), { force: true });
+    for (const file of photoFiles(id)) fs.rmSync(path.join(this.photoDir, file), RETRY);
   }
 
   #cleanPhotos(photos, existing, data) {
@@ -209,7 +226,7 @@ export class Store {
     fs.mkdirSync(this.photoDir, { recursive: true });
     for (const file of photos.flatMap((p) => photoFiles(p.id))) {
       const staged = path.join(this.stagingDir, file);
-      if (fs.existsSync(staged)) fs.renameSync(staged, path.join(this.photoDir, file));
+      if (fs.existsSync(staged)) moveFile(staged, path.join(this.photoDir, file));
     }
   }
 

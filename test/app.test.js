@@ -9,6 +9,7 @@ import sharp from 'sharp';
 import { createApp } from '../src/server.js';
 import { Store, slugify } from '../src/store.js';
 import { buildSite } from '../src/site.js';
+import { publishStatus } from '../src/publish.js';
 
 async function setup(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hobby-'));
@@ -17,7 +18,7 @@ async function setup(t) {
   t.after(() => {
     server.closeAllConnections();
     server.close();
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
   });
   const base = `http://127.0.0.1:${server.address().port}`;
   const call = async (method, url, body, headers = { 'x-hobby-album': '1' }) => {
@@ -67,7 +68,7 @@ test('photo goes from upload to built page, resized, upright and without metadat
     values: { switches: 'Gateron "Oil" Kings', shop: 'example.com/kb', description: 'One\n\nTwo' },
   });
   const file = path.join(root, 'content/photos', `${item.photos[0].id}.webp`);
-  const meta = await sharp(file).metadata();
+  const meta = await sharp(fs.readFileSync(file)).metadata();
   assert.deepEqual([meta.width, meta.height, meta.exif], [1000, 2000, undefined]);
   assert.deepEqual(fs.readdirSync(path.join(root, '.staging')), []);
 
@@ -93,6 +94,24 @@ test('renaming a field keeps its values and removing one hides it', async (t) =>
   assert.match(html, /<dt>Switch type<\/dt><dd>Boba U4/);
   assert.ok(!html.includes('Hidden'));
   assert.equal(store.load().items[0].values.description, 'Hidden');
+});
+
+test('names that Windows reserves for devices still get a usable address', async (t) => {
+  const { root, call, store } = await setup(t);
+  const { body: album } = await call('POST', 'categories', { name: 'AUX', fields: [] });
+  const item = await addItem(call, album.id, { name: 'Con' });
+  assert.deepEqual([album.slug, item.slug], ['aux-album', 'con-item']);
+  buildSite(store, path.join(root, 'dist'));
+  assert.ok(fs.existsSync(path.join(root, 'dist/aux-album/con-item/index.html')));
+});
+
+test('a folder inside another repository is not treated as connected', async (t) => {
+  const { root } = await setup(t);
+  execFileSync('git', ['init', '-q', root]);
+  const inner = path.join(root, 'inner');
+  fs.mkdirSync(inner);
+  assert.deepEqual(await publishStatus(inner), { ready: false, reason: 'no-repo' });
+  assert.deepEqual(await publishStatus(root), { ready: false, reason: 'no-remote' });
 });
 
 test('bad input is refused with a message', async (t) => {
@@ -135,7 +154,7 @@ test('publish commits only content and pushes it', async (t) => {
   const { root, call } = await setup(t);
   assert.deepEqual((await call('GET', 'publish')).body, { ready: false, reason: 'no-repo' });
   const remote = fs.mkdtempSync(path.join(os.tmpdir(), 'hobby-remote-'));
-  t.after(() => fs.rmSync(remote, { recursive: true, force: true }));
+  t.after(() => fs.rmSync(remote, { recursive: true, force: true, maxRetries: 5 }));
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: 'pipe' });
   execFileSync('git', ['init', '-q', '--bare', remote]);
   git('init', '-q', '-b', 'main');

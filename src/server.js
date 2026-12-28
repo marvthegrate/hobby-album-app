@@ -2,7 +2,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { Store, UserError } from './store.js';
 import { stagePhoto } from './photos.js';
 import { renderSite, themeFile, THEME_FILES } from './site.js';
@@ -127,25 +126,5 @@ export function createApp(root) {
       if (!(err instanceof UserError)) console.error(err);
       if (!res.headersSent) send(res, err.status || 500, { error: err.message });
     }
-  });
-}
-
-function openBrowser(url) {
-  const command = process.platform === 'darwin' ? 'open' : 'xdg-open';
-  spawn(command, [url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
-}
-
-if (import.meta.main ?? process.argv[1] === import.meta.filename) {
-  const port = Number(process.env.PORT) || 4321;
-  const url = `http://localhost:${port}`;
-  const server = createApp(path.join(import.meta.dirname, '..'));
-  server.on('error', (err) => {
-    if (err.code !== 'EADDRINUSE') throw err;
-    console.error(`Port ${port} is in use. The app may already be open at ${url}.\nTo use another port: PORT=4400 npm start`);
-    process.exit(1);
-  });
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`Hobby Album is running at ${url}\nPress Ctrl+C to stop.`);
-    if (!process.env.NO_OPEN) openBrowser(url);
   });
 }
