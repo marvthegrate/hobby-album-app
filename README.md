@@ -88,3 +88,7 @@ Edit `src/theme/style.css` for the look and `src/site.js` for the page structure
 ## Development
 
 `npm test` runs the tests. `npm run build` writes the site to `dist/`.
+
+## License
+
+[MIT](LICENSE). The bundled Bricolage Grotesque font has its own license, the [SIL Open Font License](src/theme/bricolage-LICENSE.txt).

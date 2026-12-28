@@ -2,6 +2,7 @@
   "name": "hobby-album",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Local app for documenting hobbies and publishing them as a static site",
   "type": "module",
   "engines": {
