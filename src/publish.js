@@ -5,6 +5,10 @@ import { UserError } from './store.js';
 
 const run = promisify(execFile);
 
+// Git sends uploads larger than this (1 MB by default) in chunks, which some connections
+// break off with "RPC failed; HTTP 401". Photos pass 1 MB easily, so allow 150 MB.
+const POST_BUFFER = `http.postBuffer=${150 * 1024 * 1024}`;
+
 async function git(root, ...args) {
   const { stdout } = await run('git', args, {
     cwd: root,
@@ -45,7 +49,7 @@ export async function publish(root) {
     if (await git(root, 'status', '--porcelain', '--', 'content')) {
       await git(root, 'commit', '-m', 'Update hobby albums', '--', 'content');
     }
-    await git(root, 'push', '-u', 'origin', 'HEAD');
+    await git(root, '-c', POST_BUFFER, 'push', '-u', 'origin', 'HEAD');
   } catch (err) {
     const detail = (err.stderr || err.message).trim();
     throw new UserError(`Git couldn't publish. Your changes are safe on this computer.\n\n${detail}`, 502);

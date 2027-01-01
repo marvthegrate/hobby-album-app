@@ -163,11 +163,19 @@ test('publish commits only content and pushes it', async (t) => {
   git('config', 'commit.gpgsign', 'false');
   assert.equal((await call('GET', 'publish')).body.reason, 'no-remote');
   git('remote', 'add', 'origin', remote);
+  fs.mkdirSync(path.join(root, '.git/hooks'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.git/hooks/pre-push'),
+    '#!/bin/sh\ngit config http.postBuffer > .git/post-buffer\n',
+    { mode: 0o755 },
+  );
 
   await call('POST', 'categories', keyboards);
   fs.writeFileSync(path.join(root, 'private.txt'), 'x');
   const first = await call('POST', 'publish');
   assert.deepEqual(first, { status: 200, body: { ready: true, pending: false } });
+  const limit = fs.readFileSync(path.join(root, '.git/post-buffer'), 'utf8').trim();
+  assert.equal(limit, '157286400', 'photo uploads need more than the 1 MB default');
   const files = execFileSync('git', ['--git-dir', remote, 'ls-tree', '-r', '--name-only', 'main'], { encoding: 'utf8' });
   assert.equal(files.trim(), 'content/data.json');
 
